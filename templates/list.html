@@ -1,6 +1,23 @@
 {{define "content"}}
 <h2>Список трат</h2>
 
+{{if .FilterErr}}<p class="error">{{.FilterErr}}</p>{{end}}
+
+<form method="GET" action="/" class="filters">
+    <label>Категория:
+        <select name="category">
+            <option value="">— все —</option>
+            {{range .Categories}}
+                <option value="{{.ID}}" {{if eq (printf "%d" .ID) $.FilterCategory}}selected{{end}}>{{.Name}}</option>
+            {{end}}
+        </select>
+    </label>
+    <label>С: <input type="date" name="from" value="{{.FilterFrom}}"></label>
+    <label>По: <input type="date" name="to" value="{{.FilterTo}}"></label>
+    <button type="submit">Фильтровать</button>
+    <a href="/">Сбросить</a>
+</form>
+
 {{if .Expenses}}
 <table>
     <thead>
@@ -8,6 +25,7 @@
             <th>#</th>
             <th>Дата</th>
             <th>Описание</th>
+            <th>Категория</th>
             <th>Сумма</th>
             <th>Действия</th>
         </tr>
@@ -18,6 +36,7 @@
             <td>{{$i}}</td>
             <td>{{$e.Date.Format "02.01.2006"}}</td>
             <td>{{$e.Description}}</td>
+            <td>{{if $e.CategoryName}}{{$e.CategoryName}}{{else}}—{{end}}</td>
             <td>{{printf "%.2f" $e.Amount}} ₽</td>
             <td>
                 <a href="/edit?id={{$e.ID}}">✏️</a>
@@ -28,13 +47,13 @@
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="3"><b>Итого:</b></td>
+            <td colspan="4"><b>Итого:</b></td>
             <td><b>{{printf "%.2f" .Total}} ₽</b></td>
             <td></td>
         </tr>
     </tfoot>
 </table>
 {{else}}
-<p>Пока нет ни одной траты. <a href="/add">Добавить первую</a>.</p>
+<p>По выбранным фильтрам трат нет. <a href="/">Сбросить фильтры</a> или <a href="/add">добавить трату</a>.</p>
 {{end}}
 {{end}}

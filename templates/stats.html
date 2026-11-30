@@ -1,0 +1,74 @@
+{{define "content"}}
+<h2>Статистика расходов</h2>
+
+<div style="display: flex; gap: 40px; flex-wrap: wrap; margin-top: 20px;">
+    <div style="flex: 1; min-width: 300px; max-width: 450px;">
+        <h3>По категориям</h3>
+        <canvas id="categoryChart"></canvas>
+    </div>
+    <div style="flex: 1; min-width: 300px; max-width: 450px;">
+        <h3>По месяцам ({{.CurrentYear}})</h3>
+        <canvas id="monthChart"></canvas>
+    </div>
+</div>
+
+<!-- Подключаем Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. График по категориям
+    fetch('/api/stats/by-category')
+        .then(response => response.json())
+        .then(data => {
+            const labels = data.map(item => item.category_name);
+            const values = data.map(item => item.total);
+
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: [
+                            '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', 
+                            '#9966FF', '#FF9F40', '#E7E9ED'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        });
+
+    // 2. График по месяцам
+    fetch('/api/stats/by-month')
+        .then(response => response.json())
+        .then(data => {
+            const labels = data.map(item => item.month);
+            const values = data.map(item => item.total);
+
+            const ctx = document.getElementById('monthChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Сумма трат (₽)',
+                        data: values,
+                        backgroundColor: '#36A2EB'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        });
+</script>
+{{end}}
