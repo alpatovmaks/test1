@@ -1,8 +1,14 @@
 {{define "content"}}
 <h2>Список трат</h2>
 
-{{if .FilterErr}}<p class="error">{{.FilterErr}}</p>{{end}}
+<div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+    <h2 style="margin:0;">Список трат</h2>
+    <a href="/export?category={{.FilterCategory}}&from={{.FilterFrom}}&to={{.FilterTo}}"
+       style="margin-left:auto;">⬇️ Экспорт CSV</a>
+</div>
 
+{{if .FilterErr}}<p class="error">{{.FilterErr}}</p>{{end}}
+   
 <form method="GET" action="/" class="filters">
     <label>Категория:
         <select name="category">

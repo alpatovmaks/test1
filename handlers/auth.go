@@ -23,15 +23,16 @@ var registerTmpl = template.Must(template.ParseFiles(
 	"templates/register.html",
 ))
 
-const sessionTTL = 7 * 24 * time.Hour // неделя
 
 type AuthHandler struct {
-	users    *repository.UserRepository
-	sessions *repository.SessionRepository
+	users      *repository.UserRepository
+	sessions   *repository.SessionRepository
+	sessionTTL time.Duration
+
 }
 
-func NewAuthHandler(users *repository.UserRepository, sessions *repository.SessionRepository) *AuthHandler {
-	return &AuthHandler{users: users, sessions: sessions}
+func NewAuthHandler(users *repository.UserRepository, sessions *repository.SessionRepository, ttl time.Duration) *AuthHandler {
+	return &AuthHandler{users: users, sessions: sessions, sessionTTL: ttl}
 }
 
 // LoginForm — GET /login
@@ -79,7 +80,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	sid := newSessionID()
-	if err := h.sessions.Create(sid, u.ID, sessionTTL); err != nil {
+	if err := h.sessions.Create(sid, u.ID, h.sessionTTL); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -89,7 +90,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(sessionTTL),
+		Expires: time.Now().Add(h.sessionTTL),
 	})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -150,7 +151,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	// сразу логиним
 	sid := newSessionID()
-	if err := h.sessions.Create(sid, userID, sessionTTL); err != nil {
+	if err := h.sessions.Create(sid, userID, h.sessionTTL); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -160,7 +161,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(sessionTTL),
+		Expires: time.Now().Add(h.sessionTTL),
 	})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

@@ -2,7 +2,6 @@ package repository
 
 import (
 	"database/sql"
-	"strings"
 	"time"
 
 	"expenses/models"
@@ -128,5 +127,3 @@ func nullableID(id int64) any {
 	}
 	return id
 }
-
-var _ = strings.Contains

@@ -4,13 +4,16 @@ import (
 	"log"
 	"net/http"
 
+	"expenses/config"
 	"expenses/handlers"
 	"expenses/repository"
 	"expenses/storage"
 )
 
 func main() {
-	db, err := storage.Open("expenses.db")
+	cfg := config.Load()
+
+	db, err := storage.Open(cfg.DBPath)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -23,10 +26,9 @@ func main() {
 	statsRepo := repository.NewStatsRepository(db)
 
 	h := handlers.New(repo, catRepo)
-	auth := handlers.NewAuthHandler(userRepo, sessRepo)
+	auth := handlers.NewAuthHandler(userRepo, sessRepo, cfg.SessionTTL)
 	statsHandler := handlers.NewStatsHandler(statsRepo)
 
-	// Хелперы для оборачивания middleware
 	protected := func(fn http.HandlerFunc) http.HandlerFunc {
 		return handlers.RecoverMiddleware(
 			handlers.LoggingMiddleware(
@@ -41,7 +43,7 @@ func main() {
 	fs := http.FileServer(http.Dir("static"))
 	http.Handle("/static/", http.StripPrefix("/static/", fs))
 
-	// Публичные (но с редиректом, если уже вошёл)
+	// Публичные
 	http.HandleFunc("/login", public(handlers.OptionalAuth(sessRepo, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			auth.Login(w, r)
@@ -62,6 +64,7 @@ func main() {
 	http.HandleFunc("/stats", protected(statsHandler.StatsPageHandler))
 	http.HandleFunc("/api/stats/by-category", protected(statsHandler.APICategoryHandler))
 	http.HandleFunc("/api/stats/by-month", protected(statsHandler.APIMonthHandler))
+	http.HandleFunc("/export", protected(h.ExportHandler)) // ← новое
 	http.HandleFunc("/", protected(h.ListHandler))
 	http.HandleFunc("/add", protected(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -85,6 +88,6 @@ func main() {
 		h.DeleteConfirmHandler(w, r)
 	}))
 
-	log.Println("Сервер запущен: http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Printf("Сервер запущен: http://localhost:%s", cfg.Port)
+	log.Fatal(http.ListenAndServe(":"+cfg.Port, nil))
 }

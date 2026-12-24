@@ -2,6 +2,7 @@ package repository
 
 import (
 	"database/sql"
+	"strconv"
 	"time"
 
 	"expenses/models"
@@ -62,7 +63,7 @@ func (r *StatsRepository) GetByMonth(userID int64, year int) ([]models.MonthStat
 		ORDER BY month
 	`
 	
-	rows, err := r.db.Query(query, userID, time.Now().Format("2006")) // Упрощенно берем текущий год, можно передавать параметром
+	rows, err := r.db.Query(query, userID, strconv.Itoa(year))
 	if err != nil {
 		return nil, err
 	}
